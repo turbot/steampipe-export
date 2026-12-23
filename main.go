@@ -91,7 +91,7 @@ func executeCommand(cmd *cobra.Command, args []string) {
 
 	// execute the query
 	if err := executeQuery(table, connection, columns, quals, displayFunc); err != nil {
-		fmt.Printf("[ERROR] Error executing query: %v", err)
+		fmt.Fprintf(os.Stderr, "[ERROR] Error executing query: %v\n", err)
 		os.Exit(1)
 	}
 
@@ -191,14 +191,12 @@ func executeQuery(tableName string, connectionName string, columns []string, qua
 	case <-stream.Ready():
 		// Stream is ready to receive data
 	case <-ctx.Done():
-		fmt.Printf("[ERROR] Context cancelled while waiting for stream: %v", ctx.Err())
 		return ctx.Err()
 	}
 
 	for {
 		response, err := stream.Recv()
 		if err != nil {
-			fmt.Printf("[ERROR] Error receiving data from the channel: %v", err)
 			return err
 		}
 		if response == nil {
@@ -206,19 +204,13 @@ func executeQuery(tableName string, connectionName string, columns []string, qua
 			break
 		}
 		if err := displayRow(response, columns); err != nil {
-			fmt.Printf("[ERROR] Error displaying row: %v", err)
 			return err
 		}
 	}
 
 	// Check for any errors that might have occurred during streaming
 	_, err := stream.Recv()
-	if err != nil {
-		fmt.Printf("[ERROR] Error after stream completion: %v", err)
-		return err
-	}
-
-	return nil
+	return err
 }
 
 // getColumns validates the provided select columns against the table schema and
