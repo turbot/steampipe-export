@@ -45,3 +45,18 @@ jobs:
       - name: Check binary is created
         run: |
           /usr/local/bin/steampipe_export_chaos --version
+
+      - name: Check a failed scan exits non-zero
+        run: |
+          for i in $(seq 100); do
+            if /usr/local/bin/steampipe_export_chaos chaos_hydrate_errors > out.csv 2> err.txt; then
+              echo "run $i: a failed scan exited 0"
+              exit 1
+            fi
+          done
+          test ! -s out.csv
+          grep "Error executing query" err.txt
+
+      - name: Check a successful scan exits zero
+        run: |
+          /usr/local/bin/steampipe_export_chaos chaos_all_column_types > /dev/null
